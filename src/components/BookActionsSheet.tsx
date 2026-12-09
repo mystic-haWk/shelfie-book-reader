@@ -61,7 +61,7 @@ export const BookActionsSheet: React.FC<BookActionsSheetProps> = ({
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-semibold truncate">{book.title}</h3>
             <p className="text-xs text-stone-500 dark:text-zinc-400 truncate">
-              {book.author} · {book.format.toUpperCase()} · {book.progress}%
+              {book.author} · {book.format.toUpperCase()} · {Math.round(book.progress)}%
             </p>
           </div>
           <button

@@ -122,7 +122,7 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => onUpdate({ theme: t.id })}
+                    onClick={() => onUpdate({ theme: t.id, themeAutoSwitch: 'off' })}
                     className={`min-h-[56px] rounded-2xl p-2 flex flex-col items-center justify-center gap-1 border transition-all duration-150 cursor-pointer ${
                       active
                         ? 'border-stone-900 dark:border-sky-400 ring-1 ring-stone-900 dark:ring-sky-400'
@@ -363,10 +363,10 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
           </div>
           </>)}
 
-          {/* Reading Mode & Page Animation */}
+          {/* Reading Mode */}
           <div className="space-y-2.5 pb-2">
             <div className="text-xs font-medium text-stone-500 dark:text-zinc-400">
-              Reading Mode &amp; Turn Style
+              Reading Mode
             </div>
             <div className="flex p-1 rounded-2xl bg-stone-100 dark:bg-zinc-800/80">
               {(['paginated', 'scroll'] as ReadingMode[]).map((mode) => (
@@ -384,25 +384,6 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
                 </button>
               ))}
             </div>
-
-            {!isPdf && settings.readingMode === 'paginated' && (
-              <div className="flex p-1 rounded-2xl bg-stone-100 dark:bg-zinc-800/80">
-                {(['slide', 'curl', 'none'] as PageAnimation[]).map((anim) => (
-                  <button
-                    key={anim}
-                    type="button"
-                    onClick={() => onUpdate({ pageAnimation: anim })}
-                    className={`flex-1 min-h-[44px] rounded-xl text-xs font-medium capitalize transition-colors cursor-pointer ${
-                      settings.pageAnimation === anim
-                        ? 'bg-white dark:bg-zinc-900 shadow-xs text-stone-950 dark:text-white'
-                        : 'text-stone-500 dark:text-zinc-400'
-                    }`}
-                  >
-                    {anim === 'curl' ? 'Page Curl' : anim === 'slide' ? 'Slide' : 'None'}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>

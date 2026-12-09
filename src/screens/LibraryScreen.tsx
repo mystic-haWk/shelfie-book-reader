@@ -103,8 +103,17 @@ export const LibraryScreen: React.FC = () => {
     let list = [...books];
 
     if (subTab === 'reading') {
-      list = list.filter((b) => !b.finished && b.progress > 0);
-      // Fallback: if user hasn't started any book yet, show most recent unstarted books
+      // "Reading Now" = unfinished books that were opened at least once.
+      // Opening bumps `lastReadAt` past `addedAt` (see openBook and every
+      // updateBookProgress), which is the reliable signal: the first page of
+      // a large book can legitimately be 0% (cover/title pages) or round to
+      // 0% in the store, and neither should hide a book the user is reading.
+      // The fallback below shows a few unopened books until anything is started.
+      list = list.filter(
+        (b) =>
+          !b.finished &&
+          (b.progress > 0 || b.lastReadAt > b.addedAt || b.location !== undefined)
+      );
       if (list.length === 0) {
         list = books.filter((b) => !b.finished).slice(0, 4);
       }
@@ -507,7 +516,7 @@ export const LibraryScreen: React.FC = () => {
                         />
                       </div>
                       <span className="text-[10.5px] text-stone-500 dark:text-zinc-400 tabular-nums shrink-0">
-                        {book.progress}%
+                        {Math.round(book.progress)}%
                       </span>
                     </div>
                   </div>
@@ -555,7 +564,7 @@ export const LibraryScreen: React.FC = () => {
                           />
                         </div>
                         <span className="text-[11px] text-stone-500 dark:text-zinc-400 tabular-nums">
-                          {book.progress}%
+                          {Math.round(book.progress)}%
                         </span>
                       </div>
                     </button>

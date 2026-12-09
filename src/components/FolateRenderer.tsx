@@ -21,7 +21,7 @@ export interface FolateRendererProps {
   highlights?: Highlight[];
   jumpTarget?: JumpTarget | null;
   seekTarget?: { value: number; nonce: number } | null;
-  onCenterTap?: () => void;
+  onToggleControls?: () => void;
   onHighlightTap?: (highlight: Highlight) => void;
   onNavigateRef?: (api: { nextPage: () => void; prevPage: () => void }) => void;
   onError?: (message: string) => void;
@@ -53,6 +53,11 @@ function buildReaderCSS(settings: ReaderSettings): string {
       color: ${palette.text} !important;
     }
     body { margin: 0; background: ${palette.background} !important; color: ${palette.text} !important; }
+    /* EPUB stylesheets often set explicit colors on descendant elements
+       (p, div, spans, classes), which beat the inherited body color and
+       would leave text black on dark themes. Force the theme ink on all
+       elements (!important wins over author rules); links keep accent. */
+    * { color: ${palette.text} !important; }
     a { color: ${palette.accent} !important; }
     p, li, blockquote, dd, div, span, section, article, main {
       font-family: ${fontStack} !important;
@@ -97,7 +102,7 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
   highlights = [],
   jumpTarget,
   seekTarget,
-  onCenterTap,
+  onToggleControls,
   onHighlightTap,
   onNavigateRef,
   onError,
@@ -108,8 +113,8 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
   const engineRef = useRef<any>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const callbacksRef = useRef({ onProgress, onSelect, onHighlightTap, onCenterTap, onError, onReady });
-  callbacksRef.current = { onProgress, onSelect, onHighlightTap, onCenterTap, onError, onReady };
+  const callbacksRef = useRef({ onProgress, onSelect, onHighlightTap, onToggleControls, onError, onReady });
+  callbacksRef.current = { onProgress, onSelect, onHighlightTap, onToggleControls, onError, onReady };
 
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -355,41 +360,18 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
       const sel = doc.getSelection();
       if (sel && !sel.isCollapsed && sel.toString().trim()) return;
 
+      // Gestures only (no tap zones): swipe left = next, swipe right = prev,
+      // swipe up = toggle controls. Taps do nothing.
       if (settingsRef.current.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
         if (dx < 0) void view.goRight();
         else void view.goLeft();
         return;
       }
 
-      if (dt < 360 && Math.hypot(dx, dy) < 12) {
-        if (settingsRef.current.readingMode === 'scroll') {
-          callbacksRef.current.onCenterTap?.();
-          return;
-        }
-        const width = doc.defaultView?.innerWidth || window.innerWidth;
-        const relX = e.clientX / width;
-        const layout = settingsRef.current.tapZoneLayout;
-        if (layout === 'edges-only') {
-          if (relX < 0.16) void view.goLeft();
-          else if (relX > 0.84) void view.goRight();
-          else callbacksRef.current.onCenterTap?.();
-        } else if (layout === 'left-handed') {
-          if (relX < 0.28) void view.goRight();
-          else if (relX > 0.74) void view.goLeft();
-          else callbacksRef.current.onCenterTap?.();
-        } else {
-          if (relX < 0.26) {
-            console.log('TAP LEFT', relX);
-            void view.goLeft();
-          } else if (relX > 0.74) {
-            console.log('TAP RIGHT', relX);
-            void view.goRight();
-          } else {
-            console.log('CENTER TAP', relX);
-            callbacksRef.current.onCenterTap?.();
-          }
-        }
+      if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+        callbacksRef.current.onToggleControls?.();
       }
+      void dt;
     });
 
     let timer: number | undefined;
@@ -479,7 +461,7 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
     });
   }, [seekTarget]);
 
-  // ---- Tap zones & swipe (overlay on host container) ----
+  // ---- Swipes (overlay on host container) ----
   const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -508,33 +490,18 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
       }
     }
 
+    // Gestures only (no tap zones): swipe left = next, swipe right = prev,
+    // swipe up = toggle controls. Taps do nothing. In scroll mode, vertical
+    // swipes still scroll the content; horizontal swipes are ignored there.
     if (settingsRef.current.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      if (dx < 0) view?.goRight();
-      else view?.goLeft();
+      if (dx < 0) void view?.goRight();
+      else void view?.goLeft();
       return;
     }
 
-    if (dt < 360 && Math.hypot(dx, dy) < 12) {
-      if (settingsRef.current.readingMode === 'scroll') {
-        callbacksRef.current.onCenterTap?.();
-        return;
-      }
-      const rect = e.currentTarget.getBoundingClientRect();
-      const relX = (e.clientX - rect.left) / rect.width;
-      const layout = settingsRef.current.tapZoneLayout;
-      if (layout === 'edges-only') {
-        if (relX < 0.16) void view?.goLeft();
-        else if (relX > 0.84) void view?.goRight();
-        else callbacksRef.current.onCenterTap?.();
-      } else if (layout === 'left-handed') {
-        if (relX < 0.28) void view?.goRight();
-        else if (relX > 0.74) void view?.goLeft();
-        else callbacksRef.current.onCenterTap?.();
-      } else {
-        if (relX < 0.26) void view?.goLeft();
-        else if (relX > 0.74) void view?.goRight();
-        else callbacksRef.current.onCenterTap?.();
-      }
+    void dt;
+    if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      callbacksRef.current.onToggleControls?.();
     }
   };
 

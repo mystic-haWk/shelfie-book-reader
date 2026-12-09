@@ -13,7 +13,7 @@ export interface Book {
   format: BookFormat;
   coverGradient: [string, string];
   coverImage?: string;
-  progress: number; // 0 to 100
+  progress: number; // 0 to 100, may be fractional (e.g. 0.3 at first page of a large book); round for display
   currentChapterIndex: number;
   currentPageInChapter: number;
   lastReadAt: number;

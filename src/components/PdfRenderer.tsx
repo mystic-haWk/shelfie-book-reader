@@ -9,7 +9,7 @@ import {
 } from '../types';
 import { resolveReaderTheme } from '../lib/themes';
 import { getBookFile, getReadingState, saveReadingState } from '../lib/db';
-import { PdfEngine, parsePdfLocation } from '../engine/pdf';
+import { PdfEngine, parsePdfLocation, type PageAnimation } from '../engine/pdf';
 import 'pdfjs-dist/web/pdf_viewer.css';
 
 export interface PdfRendererProps {
@@ -20,7 +20,7 @@ export interface PdfRendererProps {
   highlights?: Highlight[];
   jumpTarget?: JumpTarget | null;
   seekTarget?: { value: number; nonce: number } | null;
-  onCenterTap?: () => void;
+  onToggleControls?: () => void;
   onHighlightTap?: (highlight: Highlight) => void;
   onNavigateRef?: (api: { nextPage: () => void; prevPage: () => void }) => void;
   onError?: (message: string) => void;
@@ -57,7 +57,7 @@ export const PdfRenderer: React.FC<PdfRendererProps> = ({
   highlights = [],
   jumpTarget,
   seekTarget,
-  onCenterTap,
+  onToggleControls,
   onHighlightTap,
   onNavigateRef,
   onError,
@@ -67,8 +67,8 @@ export const PdfRenderer: React.FC<PdfRendererProps> = ({
   const engineRef = useRef<PdfEngine | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const callbacksRef = useRef({ onProgress, onSelect, onHighlightTap, onCenterTap, onError, onReady });
-  callbacksRef.current = { onProgress, onSelect, onHighlightTap, onCenterTap, onError, onReady };
+  const callbacksRef = useRef({ onProgress, onSelect, onHighlightTap, onToggleControls, onError, onReady });
+  callbacksRef.current = { onProgress, onSelect, onHighlightTap, onToggleControls, onError, onReady };
 
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -196,13 +196,14 @@ export const PdfRenderer: React.FC<PdfRendererProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book.id]);
 
-  // settings: reading mode + dark filter
+  // settings: reading mode + dark filter + page-turn animation
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.setMode(settings.readingMode === 'scroll' ? 'scrolled' : 'paginated');
     engine.setDarkFilter(theme.isDark && settings.theme !== 'light');
-  }, [settings.readingMode, settings.theme, theme.isDark]);
+    engine.pageAnimation = settings.pageAnimation;
+  }, [settings.readingMode, settings.theme, theme.isDark, settings.pageAnimation]);
 
   // highlights sync
   useEffect(() => {
@@ -253,7 +254,7 @@ export const PdfRenderer: React.FC<PdfRendererProps> = ({
     void engine.goToFraction(Math.max(0, Math.min(100, seekTarget.value)) / 100);
   }, [seekTarget]);
 
-  // tap zones / swipe
+  // swipes
   const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     pointerStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
@@ -268,34 +269,26 @@ export const PdfRenderer: React.FC<PdfRendererProps> = ({
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     const dt = Date.now() - start.time;
+    // Gestures only (no tap zones): swipe left = next, swipe right = prev,
+    // swipe up = toggle controls. Taps do nothing.
     if (settingsRef.current.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       if (dx < 0) void engine?.next();
       else void engine?.prev();
       return;
     }
-    if (dt < 360 && Math.hypot(dx, dy) < 12) {
-      const target = e.target as HTMLElement;
-      if (target.closest('[data-pdf-hl]')) return;
-      if (settingsRef.current.readingMode === 'scroll') {
-        callbacksRef.current.onCenterTap?.();
-        return;
-      }
-      const rect = e.currentTarget.getBoundingClientRect();
-      const relX = (e.clientX - rect.left) / rect.width;
-      const layout = settingsRef.current.tapZoneLayout;
-      if (layout === 'edges-only') {
-        if (relX < 0.16) void engine?.prev();
-        else if (relX > 0.84) void engine?.next();
-        else callbacksRef.current.onCenterTap?.();
-      } else if (layout === 'left-handed') {
-        if (relX < 0.28) void engine?.next();
-        else if (relX > 0.74) void engine?.prev();
-        else callbacksRef.current.onCenterTap?.();
-      } else {
-        if (relX < 0.26) void engine?.prev();
-        else if (relX > 0.74) void engine?.next();
-        else callbacksRef.current.onCenterTap?.();
-      }
+    void dt;
+    // In continuous scroll mode vertical swipes scroll the content, so a
+    // swipe-up can't reliably toggle the bars — swipe right reveals them.
+    if (
+      settingsRef.current.readingMode === 'scroll' &&
+      dx > 46 &&
+      Math.abs(dx) > Math.abs(dy) * 1.3
+    ) {
+      callbacksRef.current.onToggleControls?.();
+      return;
+    }
+    if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      callbacksRef.current.onToggleControls?.();
     }
   };
 

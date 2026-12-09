@@ -3,7 +3,6 @@ import {
   LibrarySortBy,
   PageAnimation,
   ReadingMode,
-  TapZoneLayout,
   ThemeAutoSwitch,
 } from '../types';
 import { useAppStore } from '../store/useAppStore';
@@ -18,12 +17,6 @@ export const SettingsScreen: React.FC = () => {
     resetSettings,
     restoreSampleLibrary,
   } = useAppStore();
-
-  const tapZoneOptions: { id: TapZoneLayout; title: string; desc: string }[] = [
-    { id: 'standard', title: 'Standard', desc: 'Left: Previous · Center: Controls · Right: Next' },
-    { id: 'left-handed', title: 'Left-Handed', desc: 'Left: Next · Center: Controls · Right: Previous' },
-    { id: 'edges-only', title: 'Edges Only', desc: 'Narrow 15% outer edges turn pages; wide center' },
-  ];
 
   return (
     <div className="min-h-full bg-stone-50 dark:bg-zinc-950 text-stone-900 dark:text-stone-100 pb-24">
@@ -110,34 +103,19 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </section>
 
-        {/* Tap Zones & Controls */}
+        {/* Gestures & Controls */}
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 px-1">
             Gestures &amp; Page Turning
           </h2>
           <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 divide-y divide-stone-100 dark:divide-zinc-800">
-            <div className="p-4 space-y-2.5">
-              <div className="text-sm font-medium">Tap-Zone Configuration</div>
-              <div className="space-y-2">
-                {tapZoneOptions.map((opt) => {
-                  const active = settings.tapZoneLayout === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => updateSettings({ tapZoneLayout: opt.id })}
-                      className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-xl text-left border transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-zinc-950 dark:border-stone-100'
-                          : 'bg-stone-50 dark:bg-zinc-800/70 border-transparent text-stone-800 dark:text-zinc-200'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">{opt.title}</div>
-                      <div className="text-[11px] opacity-75 mt-0.5">{opt.desc}</div>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="p-4 space-y-2">
+              <div className="text-sm font-medium">Reader Gestures</div>
+              <p className="text-xs text-stone-500 dark:text-zinc-400 leading-relaxed">
+                Swipe left for next page · Swipe right for previous page ·
+                Swipe up to show or hide the reader controls. Taps no longer
+                turn pages.
+              </p>
             </div>
 
             <button
@@ -164,25 +142,6 @@ export const SettingsScreen: React.FC = () => {
               </span>
             </button>
 
-            <div className="p-4 flex items-center justify-between gap-3">
-              <span className="text-sm font-medium">Page Turn Animation</span>
-              <div className="flex p-1 rounded-xl bg-stone-100 dark:bg-zinc-800">
-                {(['slide', 'curl', 'none'] as PageAnimation[]).map((anim) => (
-                  <button
-                    key={anim}
-                    type="button"
-                    onClick={() => updateSettings({ pageAnimation: anim })}
-                    className={`min-h-[36px] px-3 rounded-lg text-xs font-medium capitalize cursor-pointer ${
-                      settings.pageAnimation === anim
-                        ? 'bg-white dark:bg-zinc-900 text-stone-950 dark:text-white shadow-xs'
-                        : 'text-stone-500 dark:text-zinc-400'
-                    }`}
-                  >
-                    {anim}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </section>
 

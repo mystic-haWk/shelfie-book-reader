@@ -174,7 +174,10 @@ export const useAppStore = create<AppState>()(
             b.id === bookId
               ? {
                   ...b,
-                  progress: Math.max(0, Math.min(100, Math.round(progress))),
+                  // Keep a fractional percent so "opened but barely started"
+                  // stays > 0 (foliate reports ~0.3% at the first page of a
+                  // large book; percent labels round for display).
+                  progress: Math.max(0, Math.min(100, progress)),
                   currentChapterIndex: chapterIndex,
                   currentPageInChapter: pageInChapter,
                   location: location ?? b.location,

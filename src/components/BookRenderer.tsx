@@ -32,7 +32,7 @@ export interface BookRendererProps {
   highlights?: Highlight[];
   jumpTarget?: JumpTarget | null;
   seekTarget?: { value: number; nonce: number } | null;
-  onCenterTap?: () => void;
+  onToggleControls?: () => void;
   onHighlightTap?: (highlight: Highlight) => void;
   onNavigateRef?: (api: { nextPage: () => void; prevPage: () => void }) => void;
   /** Engine-internal: exposed so ReaderScreen can hook TOC/search/bookmarks. */
@@ -161,7 +161,7 @@ const TextBookRenderer: React.FC<BookRendererProps> = ({
   highlights = [],
   jumpTarget,
   seekTarget,
-  onCenterTap,
+  onToggleControls,
   onHighlightTap,
   onNavigateRef,
 }) => {
@@ -442,39 +442,18 @@ const TextBookRenderer: React.FC<BookRendererProps> = ({
     const dy = e.clientY - start.y;
     const dt = Date.now() - start.time;
 
+    // Gestures only (no tap zones): swipe left = next, swipe right = prev,
+    // swipe up = toggle controls. Taps do nothing. In scroll mode, vertical
+    // swipes still scroll the content; horizontal swipes are ignored there.
     if (settings.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       if (dx < 0) goToNextPage();
       else goToPrevPage();
       return;
     }
 
-    if (dt < 360 && Math.hypot(dx, dy) < 12) {
-      const target = e.target as HTMLElement;
-      if (target.closest('[data-highlight-id]')) {
-        return;
-      }
-
-      if (settings.readingMode === 'scroll') {
-        onCenterTap?.();
-        return;
-      }
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const relX = (e.clientX - rect.left) / rect.width;
-
-      if (settings.tapZoneLayout === 'edges-only') {
-        if (relX < 0.16) goToPrevPage();
-        else if (relX > 0.84) goToNextPage();
-        else onCenterTap?.();
-      } else if (settings.tapZoneLayout === 'left-handed') {
-        if (relX < 0.28) goToNextPage();
-        else if (relX > 0.74) goToPrevPage();
-        else onCenterTap?.();
-      } else {
-        if (relX < 0.26) goToPrevPage();
-        else if (relX > 0.74) goToNextPage();
-        else onCenterTap?.();
-      }
+    void dt;
+    if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      onToggleControls?.();
     }
   };
 

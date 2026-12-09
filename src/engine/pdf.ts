@@ -14,6 +14,17 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { ReaderEngine, EngineTocItem, EngineProgress } from './types';
+import type { PageAnimation } from '../types';
+
+/** Slide duration for paginated page turns (matches the sample-book CSS). */
+export const PDF_SLIDE_MS = 220;
+
+export function pdfSlideKeyframes(fromX: number, toX: number): Keyframe[] {
+  return [
+    { transform: `translateX(${fromX}px)` },
+    { transform: `translateX(${toX}px)` },
+  ];
+}
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -68,6 +79,9 @@ export class PdfEngine implements ReaderEngine {
   private pageHeight = 842;
   private annotations = new Map<string, PdfAnnotation>();
   private searchMarks = new Map<number, { start: number; end: number }[]>();
+  /** 'slide'/'curl' animate paginated turns; 'none' cuts instantly. */
+  pageAnimation: PageAnimation = 'slide';
+  private animating = false;
   onProgressCb: ((p: EngineProgress) => void) | null = null;
   onSelectionCb: ((sel: { text: string; cfi: string; index: number; rect: { top: number; left: number; width: number; height: number } }) => void) | null = null;
   onReadyCb: (() => void) | null = null;
@@ -78,8 +92,12 @@ export class PdfEngine implements ReaderEngine {
     this.container = container;
     this.mode = mode;
     this.scrollEl = document.createElement('div');
+    // Flex column + margin:auto on children (see centerCurrentPage) centers
+    // the current page vertically when it is shorter than the viewport
+    // (e.g. landscape/scanned image pages on a tall phone) while keeping
+    // taller pages scrollable in scroll mode.
     this.scrollEl.style.cssText =
-      'width:100%;height:100%;overflow-y:auto;overflow-x:hidden;';
+      'width:100%;height:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;position:relative;';
     this.scrollEl.setAttribute('data-pdf-scroll', '');
     container.appendChild(this.scrollEl);
     this.scrollEl.addEventListener('scroll', this.handleScroll, { passive: true });
@@ -106,7 +124,10 @@ export class PdfEngine implements ReaderEngine {
 
   async open(file: Blob): Promise<void> {
     const data = await file.arrayBuffer();
-    this.doc = await pdfjsLib.getDocument({ data }).promise;
+    this.doc = await pdfjsLib.getDocument({
+      data,
+      wasmUrl: `${window.location.origin}/wasm/`,
+    }).promise;
     this.book = this.doc;
     const meta = await this.doc.getMetadata().catch(() => null);
     const outline = await this.doc.getOutline().catch(() => null);
@@ -133,7 +154,7 @@ export class PdfEngine implements ReaderEngine {
     const wrapper = document.createElement('div');
     wrapper.dataset.page = String(pageNumber);
     wrapper.style.cssText =
-      'position:relative;margin:0 auto 16px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,0.18);overflow:hidden;';
+      'position:relative;margin:0 auto 16px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,0.18);overflow:hidden;flex:0 0 auto;';
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'display:block;';
     const textLayerEl = document.createElement('div');
@@ -179,15 +200,181 @@ export class PdfEngine implements ReaderEngine {
   setMode(mode: 'paginated' | 'scrolled') {
     this.mode = mode;
     if (mode === 'paginated') {
-      // Show only current page
+      this.cancelSlide();
+      // Show only current page (rendered first by goTo; here just display).
       for (const entry of this.pages.values()) {
         entry.wrapper.style.display = entry.pageNumber - 1 === this.currentPage ? '' : 'none';
       }
-      this.scrollEl.scrollTop = 0;
+      this.centerCurrentPage();
     } else {
       for (const entry of this.pages.values()) entry.wrapper.style.display = '';
       void this.goTo(this.currentPage);
     }
+  }
+
+  /** Clear any in-flight slide transforms and release the swipe lock. */
+  private cancelSlide() {
+    for (const entry of this.pages.values()) {
+      entry.wrapper.style.transform = '';
+      entry.wrapper.style.transition = '';
+    }
+    this.animating = false;
+  }
+
+  /**
+   * Paginated page turn with a horizontal slide: the incoming page enters
+   * from the swipe side while the outgoing page exits the opposite side.
+   * The target is rendered first so there is never a blank frame (the old
+   * hide-then-render-then-center order caused a millisecond jump glitch).
+   *
+   * Both pages are placed in an absolutely-positioned overlay anchored to
+   * the current page's live box (same left/top/width/height) for the
+   * duration of the slide, so their vertical positions can never diverge
+   * mid-animation — the previous flex-flow approach stacked the incoming
+   * page below the outgoing one (different heights/margins), which made
+   * the incoming page appear to drop and misalign. The overlay is removed
+   * afterwards, leaving the exact centered layout from centerCurrentPage().
+   * Returns false if no page was shown (out of range, or already sliding).
+   */
+  private async slideToPage(next0: number, dir: 1 | -1): Promise<boolean> {
+    if (!this.doc || this.animating) return false;
+    if (next0 < 0 || next0 > this.doc.numPages - 1) return false;
+    const prevEntry = this.pages.get(this.currentPage + 1);
+    const nextEntry = this.pages.get(next0 + 1);
+    if (!nextEntry || next0 === this.currentPage) return false;
+
+    this.animating = true;
+    let overlay: HTMLDivElement | null = null;
+    try {
+      // Render the target before touching what's on screen.
+      await this.renderPage(next0 + 1);
+      if (this.destroyed || this.mode !== 'paginated' || !this.animating) return false;
+
+      const plainCut = () => {
+        for (const entry of this.pages.values()) {
+          entry.wrapper.style.display =
+            entry.pageNumber - 1 === this.currentPage ? '' : 'none';
+          entry.wrapper.style.transform = '';
+        }
+        this.centerCurrentPage();
+      };
+
+      if (this.pageAnimation === 'none' || !prevEntry) {
+        this.currentPage = next0;
+        plainCut();
+        return true;
+      }
+
+      // Live box of the page currently on screen, in scroll-container
+      // coordinates. Both pages are pinned to this exact box.
+      const prevRect = prevEntry.wrapper.getBoundingClientRect();
+      const scrollRect = this.scrollEl.getBoundingClientRect();
+      const pageW = prevRect.width || this.pageDisplayWidth();
+      const pageH = prevRect.height || nextEntry.wrapper.offsetHeight;
+      const slideW = nextEntry.wrapper.offsetWidth;
+      if (pageW <= 0 || pageH <= 0 || slideW <= 0) {
+        this.currentPage = next0;
+        plainCut();
+        return true;
+      }
+      const boxLeft = prevRect.left - scrollRect.left + this.scrollEl.scrollLeft;
+      const boxTop = prevRect.top - scrollRect.top + this.scrollEl.scrollTop;
+
+      // Overlay replaces both pages in flow (they are hidden) so the flex
+      // column layout of the single visible page cannot move either one.
+      overlay = document.createElement('div');
+      overlay.style.cssText =
+        'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;';
+      const mkLayer = (entry: PdfPageEntry, z: number) => {
+        const layer = document.createElement('div');
+        layer.style.cssText =
+          `position:absolute;left:${boxLeft}px;top:${boxTop}px;width:${pageW}px;height:${pageH}px;` +
+          `overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,0.18);z-index:${z};will-change:transform;`;
+        layer.appendChild(entry.canvas.cloneNode(true) as HTMLCanvasElement);
+        return layer;
+      };
+      const prevLayer = mkLayer(prevEntry, 0);
+      const nextLayer = mkLayer(nextEntry, 1);
+      nextLayer.style.transform = `translateX(${dir * slideW}px)`;
+      prevLayer.style.transform = 'translateX(0px)';
+      overlay.append(prevLayer, nextLayer);
+      prevEntry.wrapper.style.display = 'none';
+      nextEntry.wrapper.style.display = 'none';
+      this.scrollEl.appendChild(overlay);
+
+      // Force a style flush so the start positions paint before animating.
+      void nextLayer.offsetWidth;
+
+      const ease = 'cubic-bezier(0.16, 1, 0.3, 1)';
+      nextLayer.style.transition = `transform ${PDF_SLIDE_MS}ms ${ease}`;
+      prevLayer.style.transition = `transform ${PDF_SLIDE_MS}ms ${ease}`;
+      nextLayer.style.transform = 'translateX(0px)';
+      prevLayer.style.transform = `translateX(${-dir * slideW}px)`;
+
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        nextLayer.addEventListener('transitionend', done, { once: true });
+        window.setTimeout(done, PDF_SLIDE_MS + 80);
+      });
+
+      if (this.destroyed) return false;
+      overlay.remove();
+      overlay = null;
+      this.currentPage = next0;
+      plainCut();
+      return true;
+    } catch {
+      // Fall back to the plain centered cut on any failure.
+      try {
+        overlay?.remove();
+        for (const entry of this.pages.values()) {
+          entry.wrapper.style.transform = '';
+          entry.wrapper.style.transition = '';
+          entry.wrapper.style.zIndex = '';
+        }
+        this.currentPage = next0;
+        for (const entry of this.pages.values()) {
+          entry.wrapper.style.display =
+            entry.pageNumber - 1 === this.currentPage ? '' : 'none';
+        }
+        this.centerCurrentPage();
+      } catch {
+        /* ignore */
+      }
+      return true;
+    } finally {
+      overlay?.remove();
+      this.animating = false;
+    }
+  }
+
+  /**
+   * Vertically center the current page in paginated mode. Pages are sized
+   * by width only, so landscape/scanned image pages can be far shorter
+   * than the viewport; with margin:auto on flex children the short page
+   * centers, and taller-than-viewport pages simply start at the top and
+   * remain scrollable. No-op when nothing is visible yet.
+   */
+  private centerCurrentPage() {
+    const visible = Array.from(this.pages.values()).filter(
+      (e) => e.wrapper.style.display !== 'none'
+    );
+    for (const entry of this.pages.values()) {
+      entry.wrapper.style.marginTop = '0';
+      entry.wrapper.style.marginBottom = '16px';
+    }
+    if (visible.length === 0) return;
+    if (visible.length === 1) {
+      const only = visible[0];
+      only.wrapper.style.marginTop = 'auto';
+      only.wrapper.style.marginBottom = 'auto';
+    }
+    this.scrollEl.scrollTop = 0;
   }
 
   private pageDisplayWidth(): number {
@@ -421,14 +608,22 @@ export class PdfEngine implements ReaderEngine {
     }
     if (!this.doc) return;
     page0 = Math.max(0, Math.min(this.doc.numPages - 1, page0));
-    this.currentPage = page0;
     if (this.mode === 'paginated') {
+      // Render first so the target has its final size, then swap and
+      // center: hiding the old page before rendering caused a visible
+      // jump glitch. Jumps (TOC/bookmarks/seeks) cut instantly; only
+      // next()/prev() animate.
+      this.cancelSlide();
+      await this.renderPage(page0 + 1);
+      if (this.destroyed) return;
+      this.currentPage = page0;
       for (const entry of this.pages.values()) {
         entry.wrapper.style.display = entry.pageNumber - 1 === page0 ? '' : 'none';
+        entry.wrapper.style.transform = '';
       }
-      this.scrollEl.scrollTop = 0;
-      await this.renderPage(page0 + 1);
+      this.centerCurrentPage();
     } else {
+      this.currentPage = page0;
       const entry = this.pages.get(page0 + 1);
       if (entry) {
         entry.wrapper.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -450,7 +645,9 @@ export class PdfEngine implements ReaderEngine {
       this.scrollEl.scrollBy({ top: this.scrollEl.clientHeight * 0.9, behavior: 'smooth' });
       return;
     }
-    if (this.currentPage < this.doc.numPages - 1) await this.goTo(this.currentPage + 1);
+    if (this.currentPage >= this.doc.numPages - 1) return;
+    // Paginated: slide left into the next page (no-op if already animating).
+    if (await this.slideToPage(this.currentPage + 1, 1)) this.emitProgress();
   }
 
   async prev(): Promise<void> {
@@ -459,7 +656,9 @@ export class PdfEngine implements ReaderEngine {
       this.scrollEl.scrollBy({ top: -this.scrollEl.clientHeight * 0.9, behavior: 'smooth' });
       return;
     }
-    if (this.currentPage > 0) await this.goTo(this.currentPage - 1);
+    if (this.currentPage <= 0) return;
+    // Paginated: slide right into the previous page.
+    if (await this.slideToPage(this.currentPage - 1, -1)) this.emitProgress();
   }
 
   async goLeft(): Promise<void> {
@@ -573,6 +772,8 @@ export class PdfEngine implements ReaderEngine {
         void this.renderPage(entry.pageNumber);
       }
     }
+    // Page heights change with width, so re-center the visible page.
+    if (this.mode === 'paginated') this.centerCurrentPage();
   }
 
   destroy(): void {
@@ -629,7 +830,10 @@ export async function extractPdfMetadata(file: Blob): Promise<{
   coverBlob?: Blob | null;
 }> {
   const data = await file.arrayBuffer();
-  const task = pdfjsLib.getDocument({ data });
+  const task = pdfjsLib.getDocument({
+    data,
+    wasmUrl: `${window.location.origin}/wasm/`,
+  });
   const doc = await task.promise;
   try {
     const meta = await doc.getMetadata().catch(() => null);

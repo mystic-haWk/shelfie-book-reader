@@ -104,18 +104,22 @@ export function getEffectiveSystemDark(settings: ReaderSettings): boolean {
 }
 
 export function resolveReaderTheme(settings: ReaderSettings): ResolvedThemePalette {
+  // Auto-switch only applies while the base theme itself is 'system'-driven.
+  // An explicit Light/Dark pick in the reader must stick: previously the
+  // 'system'/'schedule' auto-switch remapped an explicit 'light' pick to the
+  // dark palette whenever the OS was in dark mode (and vice versa), so the
+  // background never matched the theme the user selected.
   let targetTheme = settings.theme;
 
-  if (settings.themeAutoSwitch === 'system' && (targetTheme === 'light' || targetTheme === 'dark')) {
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-    targetTheme = prefersDark ? 'dark' : 'light';
-  } else if (
-    settings.themeAutoSwitch === 'schedule' &&
-    (targetTheme === 'light' || targetTheme === 'dark')
-  ) {
-    targetTheme = isTimeInSchedule(new Date(), settings.scheduleStart, settings.scheduleEnd)
-      ? 'dark'
-      : 'light';
+  if (targetTheme === 'light' || targetTheme === 'dark') {
+    if (settings.themeAutoSwitch === 'system') {
+      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+      targetTheme = prefersDark ? 'dark' : 'light';
+    } else if (settings.themeAutoSwitch === 'schedule') {
+      targetTheme = isTimeInSchedule(new Date(), settings.scheduleStart, settings.scheduleEnd)
+        ? 'dark'
+        : 'light';
+    }
   }
 
   if (targetTheme === 'custom') {

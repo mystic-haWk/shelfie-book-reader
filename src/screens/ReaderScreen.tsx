@@ -194,7 +194,7 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
         seekTarget={seekTarget}
         onProgress={handleProgress}
         onSelect={handleSelect}
-        onCenterTap={() => setBarsVisible((v) => !v)}
+        onToggleControls={() => setBarsVisible((v) => !v)}
         onHighlightTap={handleHighlightTap}
         onNavigateRef={(api) => {
           navApiRef.current = api;

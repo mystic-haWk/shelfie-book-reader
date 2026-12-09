@@ -378,9 +378,16 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
           else if (relX > 0.74) void view.goLeft();
           else callbacksRef.current.onCenterTap?.();
         } else {
-          if (relX < 0.26) void view.goLeft();
-          else if (relX > 0.74) void view.goRight();
-          else callbacksRef.current.onCenterTap?.();
+          if (relX < 0.26) {
+            console.log('TAP LEFT', relX);
+            void view.goLeft();
+          } else if (relX > 0.74) {
+            console.log('TAP RIGHT', relX);
+            void view.goRight();
+          } else {
+            console.log('CENTER TAP', relX);
+            callbacksRef.current.onCenterTap?.();
+          }
         }
       }
     });

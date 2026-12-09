@@ -68,7 +68,8 @@ interface AppState {
     bookId: string,
     progress: number,
     chapterIndex: number,
-    pageInChapter: number
+    pageInChapter: number,
+    location?: string
   ) => void;
   toggleBookFinished: (bookId: string) => void;
   removeBook: (bookId: string) => void;
@@ -167,7 +168,7 @@ export const useAppStore = create<AppState>()(
           books: [book, ...state.books],
         })),
 
-      updateBookProgress: (bookId, progress, chapterIndex, pageInChapter) =>
+      updateBookProgress: (bookId, progress, chapterIndex, pageInChapter, location) =>
         set((state) => ({
           books: state.books.map((b) =>
             b.id === bookId
@@ -176,6 +177,7 @@ export const useAppStore = create<AppState>()(
                   progress: Math.max(0, Math.min(100, Math.round(progress))),
                   currentChapterIndex: chapterIndex,
                   currentPageInChapter: pageInChapter,
+                  location: location ?? b.location,
                   lastReadAt: Date.now(),
                   finished: progress >= 99 ? true : b.finished,
                 }

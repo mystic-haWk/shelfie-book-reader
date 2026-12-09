@@ -9,11 +9,30 @@ interface ContentsSheetProps {
   currentChapterIndex: number;
   bookmarks: Bookmark[];
   highlights: Highlight[];
+  engineToc?: unknown[] | null;
   onJump: (target: JumpTarget) => void;
   onRemoveBookmark: (id: string) => void;
   onRemoveHighlight: (id: string) => void;
   onEditHighlightNote: (id: string, note: string) => void;
   onClose: () => void;
+}
+
+interface FlatTocItem {
+  label: string;
+  href: string;
+  depth: number;
+}
+
+function flattenToc(items: unknown[] | undefined, depth = 0): FlatTocItem[] {
+  if (!items) return [];
+  const out: FlatTocItem[] = [];
+  for (const it of items as any[]) {
+    const label = typeof it?.label === 'string' ? it.label : it?.label?.en ?? 'Chapter';
+    const href = typeof it?.href === 'string' ? it.href : '';
+    out.push({ label, href, depth });
+    if (Array.isArray(it?.subitems)) out.push(...flattenToc(it.subitems, depth + 1));
+  }
+  return out;
 }
 
 type ContentsTab = 'toc' | 'bookmarks' | 'highlights';
@@ -24,6 +43,7 @@ export const ContentsSheet: React.FC<ContentsSheetProps> = ({
   currentChapterIndex,
   bookmarks,
   highlights,
+  engineToc,
   onJump,
   onRemoveBookmark,
   onRemoveHighlight,
@@ -109,41 +129,72 @@ export const ContentsSheet: React.FC<ContentsSheetProps> = ({
 
         <div className="flex-1 overflow-y-auto px-5 py-3">
           {tab === 'toc' && (
-            <div className="divide-y divide-stone-100 dark:divide-zinc-800/80">
-              {book.chapters.map((chapter, idx) => {
-                const isCurrent = idx === currentChapterIndex;
-                return (
-                  <button
-                    key={chapter.id}
-                    type="button"
-                    onClick={() => {
-                      onJump({
-                        chapterIndex: idx,
-                        pageInChapter: 0,
-                        nonce: Date.now(),
-                      });
-                      onClose();
-                    }}
-                    className="w-full min-h-[52px] py-3 flex items-center justify-between gap-3 text-left active:bg-stone-50 dark:active:bg-zinc-800/50 transition-colors cursor-pointer"
-                  >
-                    <span
-                      className={`text-sm leading-snug ${
-                        isCurrent
-                          ? 'font-semibold text-stone-950 dark:text-sky-400'
-                          : 'font-normal text-stone-700 dark:text-zinc-300'
-                      }`}
+            book.source === 'file' ? (
+              <div className="divide-y divide-stone-100 dark:divide-zinc-800/80">
+                {flattenToc((engineToc as any) ?? book.toc).length === 0 ? (
+                  <div className="py-14 text-center text-sm text-stone-400 dark:text-zinc-500">
+                    No table of contents in this book.
+                  </div>
+                ) : (
+                  flattenToc((engineToc as any) ?? book.toc).map((item, idx) => (
+                    <button
+                      key={`${item.href}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        onJump({
+                          chapterIndex: currentChapterIndex,
+                          href: item.href,
+                          nonce: Date.now(),
+                        });
+                        onClose();
+                      }}
+                      className="w-full min-h-[52px] py-3 flex items-center justify-between gap-3 text-left active:bg-stone-50 dark:active:bg-zinc-800/50 transition-colors cursor-pointer"
+                      style={{ paddingLeft: `${item.depth * 16}px` }}
                     >
-                      {chapter.title}
-                    </span>
-                    {isCurrent && (
-                      <span className="text-[11px] font-medium text-stone-500 dark:text-sky-400 shrink-0">
-                        Current
+                      <span className="text-sm leading-snug font-normal text-stone-700 dark:text-zinc-300">
+                        {item.label}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            ) : (
+              <div className="divide-y divide-stone-100 dark:divide-zinc-800/80">
+                {book.chapters.map((chapter, idx) => {
+                  const isCurrent = idx === currentChapterIndex;
+                  return (
+                    <button
+                      key={chapter.id}
+                      type="button"
+                      onClick={() => {
+                        onJump({
+                          chapterIndex: idx,
+                          pageInChapter: 0,
+                          nonce: Date.now(),
+                        });
+                        onClose();
+                      }}
+                      className="w-full min-h-[52px] py-3 flex items-center justify-between gap-3 text-left active:bg-stone-50 dark:active:bg-zinc-800/50 transition-colors cursor-pointer"
+                    >
+                      <span
+                        className={`text-sm leading-snug ${
+                          isCurrent
+                            ? 'font-semibold text-stone-950 dark:text-sky-400'
+                            : 'font-normal text-stone-700 dark:text-zinc-300'
+                        }`}
+                      >
+                        {chapter.title}
+                      </span>
+                      {isCurrent && (
+                        <span className="text-[11px] font-medium text-stone-500 dark:text-sky-400 shrink-0">
+                          Current
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )
           )}
 
           {tab === 'bookmarks' && (
@@ -170,6 +221,7 @@ export const ContentsSheet: React.FC<ContentsSheetProps> = ({
                           onJump({
                             chapterIndex: bm.chapterIndex,
                             pageInChapter: bm.pageInChapter,
+                            cfi: bm.cfi,
                             nonce: Date.now(),
                           });
                           onClose();
@@ -250,6 +302,7 @@ export const ContentsSheet: React.FC<ContentsSheetProps> = ({
                             onJump({
                               chapterIndex: hl.chapterIndex,
                               paragraphIndex: hl.paragraphIndex,
+                              cfi: hl.cfi,
                               nonce: Date.now(),
                             });
                             onClose();

@@ -65,6 +65,8 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
   });
 
   const navApiRef = useRef<{ nextPage: () => void; prevPage: () => void } | null>(null);
+  const engineApiRef = useRef<any>(null);
+  const [engineToc, setEngineToc] = useState<unknown[] | null>(null);
   const theme = useMemo(() => resolveReaderTheme(settings), [settings]);
 
   // Clear store pending jump once consumed on mount
@@ -113,7 +115,8 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
         book.id,
         event.progress,
         event.chapterIndex,
-        event.pageInChapter
+        event.pageInChapter,
+        event.cfi
       );
     },
     [book.id, updateBookProgress]
@@ -143,6 +146,7 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
       text: selection.text,
       color,
       note,
+      cfi: selection.cfi,
     });
     window.getSelection()?.removeAllRanges();
     setSelection(null);
@@ -160,15 +164,16 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
   );
 
   const handleToggleBookmark = () => {
+    const isReal = book.source === 'file';
     const ch = book.chapters[progressInfo.chapterIndex];
-    if (!ch) return;
     toggleBookmark({
       bookId: book.id,
-      chapterId: ch.id,
+      chapterId: ch?.id ?? `section-${progressInfo.chapterIndex}`,
       chapterIndex: progressInfo.chapterIndex,
       pageInChapter: progressInfo.pageInChapter,
-      label: ch.title,
-      excerpt: ch.content[0]?.slice(0, 90) + '…',
+      label: progressInfo.chapterTitle || ch?.title || book.title,
+      excerpt: ch?.content[0]?.slice(0, 90) + '…' ?? progressInfo.chapterTitle,
+      cfi: isReal ? progressInfo.cfi : undefined,
     });
   };
 
@@ -193,6 +198,13 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
         onHighlightTap={handleHighlightTap}
         onNavigateRef={(api) => {
           navApiRef.current = api;
+        }}
+        onEngineReady={(api) => {
+          engineApiRef.current = api;
+          if (Array.isArray(api.toc) && api.toc.length > 0) setEngineToc(api.toc);
+        }}
+        onEngineError={() => {
+          /* FolateRenderer shows its own error surface */
         }}
       />
 
@@ -351,6 +363,7 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
         currentChapterIndex={progressInfo.chapterIndex}
         bookmarks={bookmarks}
         highlights={highlights}
+        engineToc={engineToc}
         onJump={(target) => setJumpTarget(target)}
         onRemoveBookmark={removeBookmark}
         onRemoveHighlight={removeHighlight}
@@ -361,6 +374,11 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
       <InBookSearchSheet
         open={showSearch}
         book={book}
+        engineSearch={
+          book.source === 'file' && engineApiRef.current?.search
+            ? (q, cb) => engineApiRef.current!.search(q, cb)
+            : undefined
+        }
         onJump={(target) => setJumpTarget(target)}
         onClose={() => setShowSearch(false)}
       />

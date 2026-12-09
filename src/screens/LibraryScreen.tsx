@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import { Book, BookFormat, LibrarySortBy } from '../types';
 import { useAppStore } from '../store/useAppStore';
-import { importBookPlaceholder } from '../lib/capacitorBridge';
+import { importBookFile } from '../lib/importBook';
+import { db } from '../lib/db';
 import { BookCover } from '../components/BookCover';
 import { BookActionsSheet } from '../components/BookActionsSheet';
 
@@ -54,6 +55,8 @@ export const LibraryScreen: React.FC = () => {
   const [actionBookId, setActionBookId] = useState<string | null>(null);
   const [newCollectionName, setNewCollectionName] = useState('');
   const [showSortMenu, setShowSortMenu] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const longPressTimerRef = useRef<number | null>(null);
@@ -68,12 +71,32 @@ export const LibraryScreen: React.FC = () => {
   const handleImportFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
-    for (let i = 0; i < files.length; i++) {
-      const placeholder = await importBookPlaceholder(files[i]);
-      addBook(placeholder);
+    setImportError(null);
+    setImporting(true);
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const book = await importBookFile(files[i]);
+        addBook(book);
+      }
+    } catch (err) {
+      console.error('Import failed', err);
+      setImportError(
+        err instanceof Error ? err.message : 'Could not import that file.'
+      );
+    } finally {
+      setImporting(false);
+      e.target.value = '';
     }
-    e.target.value = '';
+  };
+
+  const handleRemoveBook = async (bookId: string) => {
+    try {
+      await db.files.delete(bookId);
+      await db.readingState.delete(bookId);
+    } catch {
+      /* best effort */
+    }
+    removeBook(bookId);
   };
 
   const filteredBooks = useMemo(() => {
@@ -189,11 +212,16 @@ export const LibraryScreen: React.FC = () => {
 
             <button
               type="button"
+              disabled={importing}
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-[44px] px-3.5 rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-[0.97] transition-transform cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-zinc-950 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-[0.97] transition-transform cursor-pointer disabled:opacity-60"
             >
-              <Plus className="w-4 h-4" />
-              <span>Add Book</span>
+              {importing ? (
+                <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+              ) : (
+                <Plus className="w-4 h-4" />
+              )}
+              <span>{importing ? 'Adding…' : 'Add Book'}</span>
             </button>
           </div>
         </div>
@@ -232,6 +260,22 @@ export const LibraryScreen: React.FC = () => {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
+        {importError && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-4 py-3"
+          >
+            <p className="text-sm text-red-700 dark:text-red-300">{importError}</p>
+            <button
+              type="button"
+              aria-label="Dismiss error"
+              onClick={() => setImportError(null)}
+              className="min-h-[44px] min-w-[44px] -my-2 -mr-2 flex items-center justify-center text-red-500 cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {/* Collections landing list when Collections tab is active without a selected collection */}
         {subTab === 'collections' && !selectedCollectionId ? (
           <div className="space-y-4">
@@ -538,7 +582,7 @@ export const LibraryScreen: React.FC = () => {
         onToggleCollection={toggleBookInCollection}
         onCreateCollection={createCollection}
         onToggleFinished={toggleBookFinished}
-        onRemoveBook={removeBook}
+        onRemoveBook={handleRemoveBook}
         onClose={() => setActionBookId(null)}
       />
     </div>

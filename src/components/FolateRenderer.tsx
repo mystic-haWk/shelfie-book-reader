@@ -340,6 +340,51 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
   }
 
   function attachDocListeners(doc: Document, index: number, view: any) {
+    let docPointerStart: { x: number; y: number; time: number } | null = null;
+    doc.addEventListener('pointerdown', (e: PointerEvent) => {
+      docPointerStart = { x: e.clientX, y: e.clientY, time: Date.now() };
+    });
+    doc.addEventListener('pointerup', (e: PointerEvent) => {
+      const start = docPointerStart;
+      docPointerStart = null;
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      const dt = Date.now() - start.time;
+
+      const sel = doc.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+
+      if (settingsRef.current.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        if (dx < 0) void view.goRight();
+        else void view.goLeft();
+        return;
+      }
+
+      if (dt < 360 && Math.hypot(dx, dy) < 12) {
+        if (settingsRef.current.readingMode === 'scroll') {
+          callbacksRef.current.onCenterTap?.();
+          return;
+        }
+        const width = doc.documentElement.clientWidth || window.innerWidth;
+        const relX = e.clientX / width;
+        const layout = settingsRef.current.tapZoneLayout;
+        if (layout === 'edges-only') {
+          if (relX < 0.16) void view.goLeft();
+          else if (relX > 0.84) void view.goRight();
+          else callbacksRef.current.onCenterTap?.();
+        } else if (layout === 'left-handed') {
+          if (relX < 0.28) void view.goRight();
+          else if (relX > 0.74) void view.goLeft();
+          else callbacksRef.current.onCenterTap?.();
+        } else {
+          if (relX < 0.26) void view.goLeft();
+          else if (relX > 0.74) void view.goRight();
+          else callbacksRef.current.onCenterTap?.();
+        }
+      }
+    });
+
     let timer: number | undefined;
     const inspect = () => {
       const sel = doc.getSelection();

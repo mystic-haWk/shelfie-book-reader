@@ -5,7 +5,6 @@
 import type { BookFormat } from '../types';
 import type { ReaderEngine } from './types';
 import { ensureFoliateView, foliateViewToEngine, type FoliateViewElement } from './foliate';
-import { PdfEngine } from './pdf';
 
 const MIME_BY_EXT: Record<string, string> = {
   epub: 'application/epub+zip',
@@ -38,11 +37,11 @@ export async function createEngine(
   container: HTMLElement,
   file: Blob,
   format: BookFormat
-): Promise<{ engine: ReaderEngine; view: FoliateViewElement | PdfEngine }> {
+): Promise<{ engine: ReaderEngine; view: FoliateViewElement }> {
   if (format === 'pdf') {
-    const pdf = new PdfEngine(container);
-    await pdf.open(file);
-    return { engine: pdf, view: pdf };
+    // PDF rendering is owned by PdfRenderer (PdfEngine needs container-mode
+    // + callbacks). createEngine is only used for foliate formats.
+    throw new Error('Use PdfRenderer for PDF books');
   }
   const view = await ensureFoliateView();
   view.style.width = '100%';
@@ -76,7 +75,12 @@ export async function extractMetadata(
   if (format === 'pdf') {
     const { extractPdfMetadata } = await import('./pdf');
     const meta = await extractPdfMetadata(file);
-    return { title: meta.title, author: meta.author, coverBlob: null, toc: meta.toc };
+    return {
+      title: meta.title,
+      author: meta.author,
+      coverBlob: meta.coverBlob ?? null,
+      toc: meta.toc,
+    };
   }
   const { makeBook } = (await import('../vendor/foliate-js/view.js')) as any;
   const book = await makeBook(file);

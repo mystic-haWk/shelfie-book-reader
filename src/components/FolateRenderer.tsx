@@ -37,8 +37,6 @@ export interface FolateViewApi {
   isFixedLayout: boolean;
 }
 
-const HL_VALUE_PREFIX = 'pages-hl:';
-
 function buildReaderCSS(settings: ReaderSettings, themeId: string): string {
   const fontStack = getFontFamilyStack(settings.fontFamily);
   const justify = settings.textAlign === 'justify';
@@ -209,10 +207,8 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
 
         // Annotation tap -> open existing highlight menu (Stage 4)
         const onShowAnnotation = (e: any) => {
-          const value: string = e.detail?.value ?? '';
-          if (!value.startsWith(HL_VALUE_PREFIX)) return;
-          const hlId = value.slice(HL_VALUE_PREFIX.length);
-          const hl = highlightsRef.current.find((h) => h.id === hlId);
+          const cfi: string = e.detail?.value ?? '';
+          const hl = highlightsRef.current.find((h) => h.cfi === cfi);
           if (hl) callbacksRef.current.onHighlightTap?.(hl);
         };
         foliateView.addEventListener('show-annotation', onShowAnnotation);
@@ -221,7 +217,7 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
         const onDrawAnnotation = (e: any) => {
           const { draw, annotation } = e.detail;
           const hl = highlightsRef.current.find(
-            (h) => `${HL_VALUE_PREFIX}${h.id}` === annotation.value
+            (h) => h.cfi === annotation.value || h.id === annotation.id
           );
           const color = hl
             ? highlightColorToCss(hl.color, settingsRef.current)
@@ -314,32 +310,27 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
     // delete removed
     for (const id of Array.from(appliedHighlightsRef.current)) {
       if (!currentIds.has(id)) {
-        void view.deleteAnnotation({ value: `${HL_VALUE_PREFIX}${id}` });
+        const old = highlightsRef.current.find((h) => h.id === id);
+        if (old?.cfi) void view.deleteAnnotation({ value: old.cfi });
         appliedHighlightsRef.current.delete(id);
       }
     }
-    // add new / update color+note
+    // add new / update color+note (re-adding redraws)
     for (const hl of highlights) {
       if (!hl.cfi) continue;
-      const value = `${HL_VALUE_PREFIX}${hl.id}`;
-      if (appliedHighlightsRef.current.has(hl.id)) {
-        // color/note may have changed: redraw by re-adding
-        void view.addAnnotation({ value, color: hl.color, note: hl.note });
-      } else {
-        appliedHighlightsRef.current.add(hl.id);
-        void view.addAnnotation({ value, color: hl.color, note: hl.note });
-      }
+      void view.addAnnotation({ value: hl.cfi, id: hl.id, color: hl.color, note: hl.note });
+      appliedHighlightsRef.current.add(hl.id);
     }
   }, [highlights]);
 
-  function paintHighlightsForIndex(index: number) {
+  function paintHighlightsForIndex(_index: number) {
     const view = viewRef.current;
     if (!view) return;
     for (const hl of highlightsRef.current) {
       if (!hl.cfi) continue;
       // addAnnotation resolves CFI -> section; the view's overlayer only
       // paints when that section is loaded, so calling blindly is safe.
-      void view.addAnnotation({ value: `${HL_VALUE_PREFIX}${hl.id}`, color: hl.color, note: hl.note });
+      void view.addAnnotation({ value: hl.cfi, id: hl.id, color: hl.color, note: hl.note });
       appliedHighlightsRef.current.add(hl.id);
     }
   }

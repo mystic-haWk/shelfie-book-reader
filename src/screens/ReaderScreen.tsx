@@ -355,6 +355,7 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
         settings={settings}
         onUpdate={updateSettings}
         onClose={() => setShowAppearance(false)}
+        isPdf={book.format === 'pdf'}
       />
 
       <ContentsSheet

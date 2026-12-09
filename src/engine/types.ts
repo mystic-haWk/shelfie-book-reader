@@ -56,8 +56,8 @@ export interface ReaderEngine {
   prev(): Promise<void> | void;
   goLeft(): Promise<void> | void;
   goRight(): Promise<void> | void;
-  addAnnotation(annotation: { value: string; color?: string; note?: string }): Promise<unknown>;
-  deleteAnnotation(annotation: { value: string }): Promise<unknown>;
+  addAnnotation(annotation: { value: string; id?: string; color?: string; note?: string }): Promise<unknown>;
+  deleteAnnotation(annotation: { value: string; id?: string }): Promise<unknown>;
   search(
     query: string,
     onResult: (r: EngineSearchResult) => void

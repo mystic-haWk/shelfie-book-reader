@@ -17,6 +17,8 @@ interface AppearanceSheetProps {
   settings: ReaderSettings;
   onUpdate: (patch: Partial<ReaderSettings>) => void;
   onClose: () => void;
+  /** PDFs are fixed-layout: typography controls don't apply. */
+  isPdf?: boolean;
 }
 
 export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
@@ -24,6 +26,7 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
   settings,
   onUpdate,
   onClose,
+  isPdf = false,
 }) => {
   if (!open) return null;
 
@@ -168,7 +171,15 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
             )}
           </div>
 
+          {isPdf && (
+            <div className="rounded-2xl bg-stone-100 dark:bg-zinc-800/80 px-3.5 py-3 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
+              PDF pages are fixed-layout, so typeface and spacing controls don't apply.
+              Dark themes invert page colors instead.
+            </div>
+          )}
+
           {/* Font Family & Size */}
+          {!isPdf && (<>
           <div className="space-y-3">
             <div className="text-xs font-medium text-stone-500 dark:text-zinc-400">Typeface</div>
             <div className="grid grid-cols-4 gap-2">
@@ -350,6 +361,7 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
               {settings.hyphenation && <Check className="w-4 h-4" />}
             </button>
           </div>
+          </>)}
 
           {/* Reading Mode & Page Animation */}
           <div className="space-y-2.5 pb-2">
@@ -373,7 +385,7 @@ export const AppearanceSheet: React.FC<AppearanceSheetProps> = ({
               ))}
             </div>
 
-            {settings.readingMode === 'paginated' && (
+            {!isPdf && settings.readingMode === 'paginated' && (
               <div className="flex p-1 rounded-2xl bg-stone-100 dark:bg-zinc-800/80">
                 {(['slide', 'curl', 'none'] as PageAnimation[]).map((anim) => (
                   <button

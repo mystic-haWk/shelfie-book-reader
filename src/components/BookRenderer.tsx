@@ -21,6 +21,10 @@ import {
 import { FolateRenderer } from './FolateRenderer';
 import type { FoliateViewApi } from './FolateRenderer';
 
+const PdfRenderer = React.lazy(() =>
+  import('./PdfRenderer').then((m) => ({ default: m.PdfRenderer }))
+);
+
 export interface BookRendererProps {
   book: Book;
   settings: ReaderSettings;
@@ -62,14 +66,20 @@ export const BookRenderer: React.FC<BookRendererProps> = (props) => {
     );
   }
   if (book.source === 'file' && book.format === 'pdf') {
-    // PDF engine lands in Stage 6; until then route through the same
-    // FolateRenderer shell (it will be swapped for PdfRenderer).
     return (
-      <FolateRenderer
-        {...props}
-        onReady={onEngineReady}
-        onError={onEngineError}
-      />
+      <React.Suspense
+        fallback={
+          <div className="w-full h-full flex items-center justify-center text-sm text-stone-500">
+            Loading PDF reader…
+          </div>
+        }
+      >
+        <PdfRenderer
+          {...props}
+          onReady={onEngineReady as any}
+          onError={onEngineError}
+        />
+      </React.Suspense>
     );
   }
   return <TextBookRenderer {...props} />;

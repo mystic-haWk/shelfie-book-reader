@@ -104,8 +104,10 @@ export const makeBook = async file => {
         }
     }
     else if (await isPDF(file)) {
-        const { makePDF } = await import('./pdf.js')
-        book = await makePDF(file)
+        // LOCAL PATCH: PDF is routed to our own pdfjs-dist engine
+        // (src/engine/pdf.ts) by src/engine/factory.ts, so foliate's
+        // experimental PDF adapter is not vendored.
+        throw new UnsupportedTypeError('PDF handled by pdfjs-dist engine')
     }
     else {
         const { isMOBI, MOBI } = await import('./mobi.js')

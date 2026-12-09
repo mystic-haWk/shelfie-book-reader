@@ -37,9 +37,10 @@ export interface FolateViewApi {
   isFixedLayout: boolean;
 }
 
-function buildReaderCSS(settings: ReaderSettings, themeId: string): string {
+function buildReaderCSS(settings: ReaderSettings): string {
   const fontStack = getFontFamilyStack(settings.fontFamily);
   const justify = settings.textAlign === 'justify';
+  const palette = resolveReaderTheme(settings);
   return `
     @namespace epub "http://www.idpf.org/2007/ops";
     html {
@@ -47,9 +48,12 @@ function buildReaderCSS(settings: ReaderSettings, themeId: string): string {
       font-size: ${settings.fontSize}px;
       line-height: ${settings.lineSpacing};
       letter-spacing: ${settings.letterSpacing}em;
-      color-scheme: ${themeId === 'dark' || themeId === 'amoled' ? 'dark' : 'light'};
+      color-scheme: ${palette.isDark ? 'dark' : 'light'};
+      background: ${palette.background} !important;
+      color: ${palette.text} !important;
     }
-    body { margin: 0; }
+    body { margin: 0; background: ${palette.background} !important; color: ${palette.text} !important; }
+    a { color: ${palette.accent} !important; }
     p, li, blockquote, dd, div, span, section, article, main {
       font-family: ${fontStack} !important;
       line-height: ${settings.lineSpacing} !important;
@@ -158,7 +162,7 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
         }
 
         // Apply CSS
-        const css = buildReaderCSS(settingsRef.current, settingsRef.current.theme);
+        const css = buildReaderCSS(settingsRef.current);
         renderer?.setStyles?.(css);
 
         // transformTarget error guard (mirror example reader)
@@ -299,7 +303,7 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
     renderer.setAttribute('margin', `${Math.max(0, settings.margins - 8)}px`);
     renderer.setAttribute('max-inline-size', '720px');
     renderer.setAttribute('max-column-count', '1');
-    renderer.setStyles?.(buildReaderCSS(settings, settings.theme));
+    renderer.setStyles?.(buildReaderCSS(settings));
   }, [settings]);
 
   // ---- Highlights diff -> view.addAnnotation/deleteAnnotation ----

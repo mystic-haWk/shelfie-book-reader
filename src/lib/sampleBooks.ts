@@ -1,0 +1,322 @@
+import { Book, Collection } from '../types';
+
+const now = Date.now();
+const hour = 3600 * 1000;
+const day = 24 * hour;
+
+export const INITIAL_COLLECTIONS: Collection[] = [
+  { id: 'col-fiction', name: 'Literary Fiction', createdAt: now - 30 * day },
+  { id: 'col-craft', name: 'Craft & Design', createdAt: now - 20 * day },
+  { id: 'col-essays', name: 'Quiet Essays', createdAt: now - 10 * day },
+];
+
+export const SAMPLE_BOOKS: Book[] = [
+  {
+    id: 'book-glass-harbor',
+    title: 'Letters from the Glass Harbor',
+    author: 'Elena Vance',
+    format: 'epub',
+    coverGradient: ['#1E3A5F', '#4A6FA5'],
+    progress: 38,
+    currentChapterIndex: 1,
+    currentPageInChapter: 0,
+    lastReadAt: now - 2 * hour,
+    addedAt: now - 14 * day,
+    finished: false,
+    collectionIds: ['col-fiction'],
+    description: 'A quiet maritime correspondence across three winters in northern Maine.',
+    chapters: [
+      {
+        id: 'gh-ch1',
+        title: 'Chapter 1: Low Tide at Cormorant Point',
+        content: [
+          'The fog arrived before the mail boat, rolling low across the granite breakwater until the lighthouse bell sounded less like a warning and more like a clock inside an empty room.',
+          'Clara kept the ledger beside the kerosene stove where the salt damp could not curl its corners. Every entry began with the barometer reading, followed by the tide table, and then—in smaller ink along the margin—whatever cargo the harbor had returned during the night.',
+          'Most mornings brought only kelp and cedar shingles washed loose from the canning pier. On the third Tuesday of November, however, she found a brass sextant wrapped in oilcloth inside an overturned dory.',
+          'Its vernier scale had been worn smooth by someone’s thumb, yet the mirror remained clear enough to catch the pale pewter light breaking over the eastern shoals. She carried it up the cliff path without wiping away the frost.',
+          'At noon, the baker’s boy climbed the steps with two loaves of rye and an envelope addressed in ink that had already begun to feather along the fold. She set the bread on the sill to cool before breaking the wax.',
+          '“If the winter holds,” her brother had written from Halifax, “do not wait for the spring steamer to inspect the north roof. The slate above the study was slipping even before October.”',
+          'Clara read the paragraph twice, listening to the wind test the latch on the storm porch. Up here, every house was a ship anchored to stone; you repaired what leaked before the gale asked questions.',
+        ],
+      },
+      {
+        id: 'gh-ch2',
+        title: 'Chapter 2: The Cartographer’s Ledger',
+        content: [
+          'By four o’clock the sky darkened to the color of wet slate, and Clara lit the tall brass lamp at her drafting table. Outside, the harbor water turned glassy beneath a sudden calm.',
+          'She spread the old coastal survey across the oak boards, weighting its corners with smooth beach pebbles. Lines of soundings marched outward from the cove in tidy numerals, recording depths measured fifty years before her birth.',
+          'Near the mouth of the channel, someone had penciled a tiny circle and written three letters beside it: V.H.M. The graphite was faint, almost erased by decades of rolled storage, yet unmistakable under the magnifying lens.',
+          'Her grandfather had spoken once of a hydrographer who wintered in the old customs house after losing his instruments in a squall off Cape Sable. The man had spent four months redrawing the shoals from memory and lead-line soundings.',
+          'Clara opened the wooden case of the sextant she had found at dawn. Inside the lid, beneath a faded label from a London instrument maker, the same initials had been scratched with the point of a compass.',
+          'A kettle began to hum on the cast-iron plate. She poured tea into a thick stoneware mug, watching steam curl upward into the lamplight while the tide crept silently back over the boulders below.',
+          'Tomorrow she would walk down to the customs house and ask Mrs. Halvorsen whether any of the old station logs remained in the attic trunks. Until then, the storm would keep its own counsel.',
+        ],
+      },
+      {
+        id: 'gh-ch3',
+        title: 'Chapter 3: Salt and Cedar',
+        content: [
+          'Morning broke sharp and cloudless, with frost glittering along every fence rail in the village. Smoke rose straight from the chimneys as though drawn upward by invisible threads.',
+          'Mrs. Halvorsen answered the knock wearing a heavy fisherman’s sweater over her apron. When Clara held out the sextant, the older woman did not ask where it had come from; she simply stepped back and motioned toward the narrow stairs.',
+          'The attic smelled of cedar shavings, dried lavender, and old newsprint. Beneath the eaves stood three sea chests bound in blackened iron, their hasps green with verdigris.',
+          'Inside the smallest chest lay four clothbound notebooks filled with tidal calculations, pencil sketches of headlands, and pressed sea-lavender tucked between pages like dry whispers.',
+          'On the final leaf of the fourth volume, written in steady copperplate hand, was an inventory of stars visible above the headland on winter solstice—and a note describing a bottle sealed with pitch and buried beneath the east corner of the fog-bell tower.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-quiet-grids',
+    title: 'On Quiet Grids & Living Type',
+    author: 'Martin Lindqvist',
+    format: 'pdf',
+    coverGradient: ['#2B2D42', '#5C6478'],
+    progress: 64,
+    currentChapterIndex: 1,
+    currentPageInChapter: 1,
+    lastReadAt: now - 16 * hour,
+    addedAt: now - 21 * day,
+    finished: false,
+    collectionIds: ['col-craft'],
+    description: 'Essays on book proportions, paper grain, and calm digital reading surfaces.',
+    chapters: [
+      {
+        id: 'qg-ch1',
+        title: '01. The Weight of a Margin',
+        content: [
+          'A margin is not wasted space; it is the quiet room in which the eye rests before turning back to the beginning of the next line.',
+          'When early Renaissance printers laid out octavo volumes small enough to slip into a coat pocket, they understood something modern interfaces often forget: intimacy depends on proportion. A page crowded edge to edge feels urgent and disposable, like a telegram.',
+          'Give a column of prose generous air on either side, however, and the reader slows down instinctively. Breathing lengthens. Sentences regain their cadence.',
+          'In digital reading environments, we inherit the screen’s restlessness—notifications, chrome, sharp white glare. The designer’s first obligation is subtraction: removing everything that competes with the quiet grey rectangle of type.',
+          'Measure matters just as much as margin. Between fifty-five and sixty-eight characters per line, the eye travels effortlessly from left to right and locates the subsequent line without hesitation. Beyond eighty characters, fatigue creeps in.',
+        ],
+      },
+      {
+        id: 'qg-ch2',
+        title: '02. Optical Rhythm and Leading',
+        content: [
+          'Type is experienced in motion. Even when a page sits completely still, the reader’s gaze moves across ascenders, bowls, and serifs in tiny rhythmic saccades.',
+          'Line spacing—what metal compositors called leading—governs the tempo of those movements. Too tight, and adjacent lines tangle together; too loose, and each sentence fractures into isolated strips.',
+          'A serif face designed for long-form reading carries subtle variations in stroke weight and generous open counters. On backlit glass, slightly sturdier serifs and moderate contrast prevent letters from dissolving against luminous backgrounds.',
+          'At night, pure white text on pure black surfaces creates halation—a faint bloom around letterforms caused by the pupil dilating in darkness. Softening white to warm parchment grey, or dimming screen brightness slightly, restores comfort immediately.',
+        ],
+      },
+      {
+        id: 'qg-ch3',
+        title: '03. The Tactile Page Turn',
+        content: [
+          'Continuous scrolling serves reference manuals and journalism well, yet literary prose benefits from discrete pages. A page gives memory a physical address: the paragraph near the bottom left, the turning point just before the chapter break.',
+          'Even on glass, a gentle transition between pages signals closure and renewal without calling attention to itself. The best animation is the one you feel rather than watch.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-observatory',
+    title: 'The Winter Observatory',
+    author: 'Kenji Takahashi',
+    format: 'azw3',
+    coverGradient: ['#16262E', '#2E4756'],
+    progress: 18,
+    currentChapterIndex: 0,
+    currentPageInChapter: 1,
+    lastReadAt: now - 2 * day,
+    addedAt: now - 12 * day,
+    finished: false,
+    collectionIds: ['col-fiction', 'col-essays'],
+    description: 'Notes kept during a solitary season tending an alpine weather station.',
+    chapters: [
+      {
+        id: 'wo-ch1',
+        title: 'Part I: Above the Timberline',
+        content: [
+          'Snow began falling shortly after the supply helicopter disappeared down the valley, erasing the landing markers within twenty minutes.',
+          'At two thousand four hundred meters, silence has texture. You hear the dry hiss of ice crystals sliding across corrugated iron, the occasional creak of the anemometer mast, and the steady tick of the barograph drum rotating once every seven days.',
+          'My routine took shape on the very first morning: check the Stevenson screen at six, transmit the pressure and wind vectors at half past, brew roasted barley tea, and sweep the steps before the drift hardened.',
+          'In the afternoon, when clouds dropped below the ridge, the observatory became an island floating above an unbroken sea of sunlit wool. Far to the west, the volcanic cone of Mount Asama caught the last copper light long after the valleys had fallen into dusk.',
+          'I had brought only twelve books for four months, choosing slender volumes I would not mind reading twice. Already I found myself rationing chapters the way one rations firewood during an early freeze.',
+        ],
+      },
+      {
+        id: 'wo-ch2',
+        title: 'Part II: Starlight on Frost',
+        content: [
+          'On the ninth night the wind vanished completely. Stepping outside without gloves for thirty seconds, I watched Orion climb above the eastern ridge with a clarity impossible near sea level.',
+          'Every star seemed close enough to measure with calipers. Even the faint smudge of the Pleiades broke cleanly into individual points of cold blue fire.',
+          'Inside, the radio crackled briefly with weather reports from coastal lighthouses—distant voices speaking numbers across hundreds of kilometers of dark mountains.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-botanist',
+    title: 'Field Notes on Alpine Moss',
+    author: 'Clara Lindholm',
+    format: 'mobi',
+    coverGradient: ['#233D2C', '#4B7458'],
+    progress: 82,
+    currentChapterIndex: 1,
+    currentPageInChapter: 0,
+    lastReadAt: now - 4 * day,
+    addedAt: now - 30 * day,
+    finished: false,
+    collectionIds: ['col-essays'],
+    description: 'Microscopic patience and quiet observation across northern peatlands.',
+    chapters: [
+      {
+        id: 'am-ch1',
+        title: 'I. Miniature Forests',
+        content: [
+          'To study bryophytes properly, one must surrender human scale and kneel on wet granite until the knees ache.',
+          'Through a ten-power hand lens, a cushion of Polytrichum no wider than a coin transforms into a pine forest after rain. Droplets hang suspended from translucent leaf tips like glass lanterns.',
+          'Unlike flowering plants, mosses possess no true roots to anchor them into deep soil. They cling lightly to stone, bark, and roof tiles, drinking directly from mist and passing showers.',
+        ],
+      },
+      {
+        id: 'am-ch2',
+        title: 'II. Patience Measured in Millimeters',
+        content: [
+          'In the subarctic tundra, a single cushion of moss may grow less than two millimeters in a calendar year. A patch the size of a dinner plate could easily predate the printing press.',
+          'Time behaves differently down at soil level. While storms strip birch branches overhead, the green velvet beneath remains calm, holding moisture like a memory across dry summers.',
+          'Every specimen envelope in my field press carries three facts: altitude, aspect, and the weather at the moment of collection. Without context, a dried frond is merely brown lace; with context, it is a map.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-clockmaker',
+    title: 'The Clockmaker of Prague',
+    author: 'Tomas Novak',
+    format: 'fb2',
+    coverGradient: ['#4A2511', '#8B4A2B'],
+    progress: 100,
+    currentChapterIndex: 1,
+    currentPageInChapter: 0,
+    lastReadAt: now - 8 * day,
+    addedAt: now - 45 * day,
+    finished: true,
+    collectionIds: ['col-fiction'],
+    description: 'A fable of brass gears, astronomical dials, and borrowed hours.',
+    chapters: [
+      {
+        id: 'cp-ch1',
+        title: 'Chapter 1: Brass and Tallow',
+        content: [
+          'Master Hanus kept his workshop behind a courtyard where pigeons nested among stone gargoyles and the smell of roasted chestnuts drifted up from the Old Town Square.',
+          'At dusk, when apprentices extinguished the forge, only the ticking of forty-two unfinished escapements filled the timbered room—some brisk as sparrows, others slow and solemn as oars.',
+          'He believed every timepiece carried the temperament of the metal from which it was filed. Iron remembered heat; brass remembered patience.',
+        ],
+      },
+      {
+        id: 'cp-ch2',
+        title: 'Chapter 2: The Midnight Chime',
+        content: [
+          'On the eve of the winter equinox, the great astronomical dial above the town hall struck twelve without a single gear out of cadence.',
+          'Down in the cobbles, citizens tilted their faces upward into drifting snow, watching the gilded sun and silver moon resume their slow pilgrimage across the painted zodiac.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-sound-architecture',
+    title: 'Architecture of Quiet Rooms',
+    author: 'Nadia Al-Mansoor',
+    format: 'epub',
+    coverGradient: ['#3D342B', '#736252'],
+    progress: 0,
+    currentChapterIndex: 0,
+    currentPageInChapter: 0,
+    lastReadAt: now - 10 * day,
+    addedAt: now - 10 * day,
+    finished: false,
+    collectionIds: ['col-craft'],
+    description: 'How light, timber, and acoustics shape spaces made for concentration.',
+    chapters: [
+      {
+        id: 'aq-ch1',
+        title: 'Chapter 1: Daylight Without Glare',
+        content: [
+          'Before electric lamps, builders learned to bend sunlight using deep window reveals, lime plaster, and courtyard pools that reflected skyward brightness onto timber ceilings.',
+          'A room designed for reading never faces raw afternoon glare head-on. Instead, light enters obliquely across a matte surface, softening shadows so pages remain legible from morning until dusk.',
+          'Walk into an old library in Coimbra or Kyoto and the first thing you notice is not silence—it is the absence of echo. Heavy oak shelves, linen bindings, and lime mortar absorb harsh frequencies naturally.',
+        ],
+      },
+      {
+        id: 'aq-ch2',
+        title: 'Chapter 2: Thresholds',
+        content: [
+          'Every calm interior begins with a threshold: a low doorway, a change in floor stone, a narrow vestibule that slows the stride before opening into the main hall.',
+          'In software as in architecture, transitions prepare attention. When you cross from a bustling corridor into a reading room, the change in light and scale tells the mind it may settle.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-monsoon-lines',
+    title: 'Monsoon Railway Sketches',
+    author: 'Arjun Deshmukh',
+    format: 'cbz',
+    coverGradient: ['#4F1D2D', '#8C3B51'],
+    progress: 12,
+    currentChapterIndex: 0,
+    currentPageInChapter: 0,
+    lastReadAt: now - 3 * day,
+    addedAt: now - 6 * day,
+    finished: false,
+    collectionIds: ['col-essays'],
+    description: 'Illustrated travelogues along coastal viaducts during the July rains.',
+    chapters: [
+      {
+        id: 'mr-ch1',
+        title: 'Plate I: Konkan Viaduct in Rain',
+        content: [
+          'Between tunnels cut straight through basalt cliffs, the train emerged for forty seconds into sheets of silver rain falling across terraced paddy fields.',
+          'My watercolor tin stayed propped on the window ledge while the carriage swayed gently over the gorge. Ink bled faster on damp cotton rag than anywhere else on earth, turning telegraph poles into soft charcoal feathers.',
+          'Across the aisle, a tea vendor balanced a brass kettle with the effortless poise of a sailor, pouring steaming cardamom chai into tiny clay cups as mist drifted straight through the open louvers.',
+        ],
+      },
+      {
+        id: 'mr-ch2',
+        title: 'Plate II: Lanterns at Ratnagiri',
+        content: [
+          'By seven in the evening, platform lamps glowed amber through wet coconut palms. Every umbrella tilted into the wind like a dark petal.',
+          'In the waiting room, travelers sat patiently beside tin trunks and wicker baskets, listening to raindrops drum a steady rhythm on the iron awning.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'book-evening-walks',
+    title: 'Small Habits of Attention',
+    author: 'Hannah Okafor',
+    format: 'epub',
+    coverGradient: ['#2B2640', '#584D82'],
+    progress: 0,
+    currentChapterIndex: 0,
+    currentPageInChapter: 0,
+    lastReadAt: now - 15 * day,
+    addedAt: now - 15 * day,
+    finished: false,
+    collectionIds: ['col-essays', 'col-craft'],
+    description: 'Meditations on walking without headphones, keeping commonplace books, and slow reading.',
+    chapters: [
+      {
+        id: 'sh-ch1',
+        title: '1. The Commonplace Notebook',
+        content: [
+          'For centuries, readers kept a pocket volume beside whatever book they were reading—not to summarize chapters, but to copy down sentences whose music or clarity refused to leave them.',
+          'Copying a passage by hand changes your relationship to it. You notice the turn of a comma, the unexpected verb, the quiet pause before an insight lands.',
+          'Even in a pocket reader on glass, highlighting a line and adding three words of your own thought serves the same enduring purpose: turning passive consumption into conversation.',
+        ],
+      },
+      {
+        id: 'sh-ch2',
+        title: '2. Reading Without Hurry',
+        content: [
+          'Speed is a useful servant for schedules and spreadsheets, yet a poor companion for poetry or essays. Some pages ask to be read once at dusk and once again over morning coffee.',
+          'Put down the urge to finish by a deadline. Let a good chapter linger across two evenings.',
+        ],
+      },
+    ],
+  },
+];

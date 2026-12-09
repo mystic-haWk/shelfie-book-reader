@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly in mobile carousels and reader */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth page transitions for BookRenderer */
+@keyframes pageSlideNext {
+  0% {
+    opacity: 0.4;
+    transform: translateX(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pageSlidePrev {
+  0% {
+    opacity: 0.4;
+    transform: translateX(-28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pageCurlNext {
+  0% {
+    opacity: 0.55;
+    transform: perspective(1200px) rotateY(-12deg) translateX(24px) scale(0.98);
+    transform-origin: left center;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1);
+    transform-origin: left center;
+  }
+}
+
+@keyframes pageCurlPrev {
+  0% {
+    opacity: 0.55;
+    transform: perspective(1200px) rotateY(12deg) translateX(-24px) scale(0.98);
+    transform-origin: right center;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0deg) translateX(0) scale(1);
+    transform-origin: right center;
+  }
+}
+
+.animate-page-slide-next {
+  animation: pageSlideNext 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-page-slide-prev {
+  animation: pageSlidePrev 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-page-curl-next {
+  animation: pageCurlNext 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-page-curl-prev {
+  animation: pageCurlPrev 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-slide-next,
+  .animate-page-slide-prev,
+  .animate-page-curl-next,
+  .animate-page-curl-prev {
+    animation: none;
+  }
+}

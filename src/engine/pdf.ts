@@ -97,7 +97,7 @@ export class PdfEngine implements ReaderEngine {
     // (e.g. landscape/scanned image pages on a tall phone) while keeping
     // taller pages scrollable in scroll mode.
     this.scrollEl.style.cssText =
-      'width:100%;height:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;position:relative;';
+      'width:100%;height:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;position:relative;overscroll-behavior:contain;';
     this.scrollEl.setAttribute('data-pdf-scroll', '');
     container.appendChild(this.scrollEl);
     this.scrollEl.addEventListener('scroll', this.handleScroll, { passive: true });

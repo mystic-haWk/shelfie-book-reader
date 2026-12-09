@@ -269,26 +269,29 @@ export const PdfRenderer: React.FC<PdfRendererProps> = ({
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     const dt = Date.now() - start.time;
-    // Gestures only (no tap zones): swipe left = next, swipe right = prev,
-    // swipe up = toggle controls. Taps do nothing.
-    if (settingsRef.current.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    const isPaginated = settingsRef.current.readingMode === 'paginated';
+
+    // Horizontal swipes for page turning in paginated mode:
+    // swipe left (dx < 0) = next page, swipe right (dx > 0) = prev page.
+    if (isPaginated && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       if (dx < 0) void engine?.next();
       else void engine?.prev();
       return;
     }
+
     void dt;
-    // In continuous scroll mode vertical swipes scroll the content, so a
-    // swipe-up can't reliably toggle the bars — swipe right reveals them.
-    if (
-      settingsRef.current.readingMode === 'scroll' &&
-      dx > 46 &&
-      Math.abs(dx) > Math.abs(dy) * 1.3
-    ) {
-      callbacksRef.current.onToggleControls?.();
-      return;
-    }
-    if (dy < -46 && Math.abs(dy) > Math.abs(dx) * 1.3) {
-      callbacksRef.current.onToggleControls?.();
+
+    // Controls toggle:
+    // - In paginated mode: swipe up (dy < -30 with vertical dominance).
+    // - In continuous scroll mode: swipe right (dx > 46 with horizontal dominance).
+    if (isPaginated) {
+      if (dy < -30 && Math.abs(dy) > Math.abs(dx)) {
+        callbacksRef.current.onToggleControls?.();
+      }
+    } else {
+      if (dx > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        callbacksRef.current.onToggleControls?.();
+      }
     }
   };
 

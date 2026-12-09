@@ -22,6 +22,24 @@ export interface Book {
   collectionIds: string[];
   chapters: Chapter[];
   description?: string;
+  /**
+   * Real imported files live in IndexedDB and are rendered by the real
+   * engine (foliate-js / pdf.js). Sample books have no `source` and keep
+   * using the built-in text pagination renderer.
+   */
+  source?: 'file';
+  /** File name (also indexed in the Dexie `files` table under the book id). */
+  fileName?: string;
+  /** foliate CFI of the last reading position (persisted in Dexie). */
+  location?: string;
+  /** Folded TOC for real books, populated from the engine book object. */
+  toc?: TocItem[];
+}
+
+export interface TocItem {
+  label: string;
+  href: string;
+  subitems?: TocItem[];
 }
 
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink';
@@ -38,6 +56,8 @@ export interface Highlight {
   note?: string;
   color: HighlightColor;
   createdAt: number;
+  /** foliate CFI range for real books; takes precedence over offsets. */
+  cfi?: string;
 }
 
 export interface Bookmark {
@@ -49,6 +69,8 @@ export interface Bookmark {
   label: string;
   excerpt: string;
   createdAt: number;
+  /** foliate CFI / pdf page number for real books; takes precedence. */
+  cfi?: string;
 }
 
 export interface Collection {
@@ -111,6 +133,8 @@ export interface BookProgressEvent {
   totalPagesInChapter: number;
   chapterTitle: string;
   minutesLeftInChapter: number;
+  /** foliate CFI for real books. */
+  cfi?: string;
 }
 
 export interface TextSelectionEvent {
@@ -126,6 +150,10 @@ export interface TextSelectionEvent {
     width: number;
     height: number;
   };
+  /** foliate CFI range for real books. */
+  cfi?: string;
+  /** PDF page number (0-based) for real PDFs. */
+  pdfPage?: number;
 }
 
 export interface JumpTarget {
@@ -134,4 +162,10 @@ export interface JumpTarget {
   paragraphIndex?: number;
   highlightQuery?: string;
   nonce: number;
+  /** foliate CFI for real books; takes precedence over index fields. */
+  cfi?: string;
+  /** foliate TOC href for real books. */
+  href?: string;
+  /** PDF page number (0-based) for real PDFs. */
+  pdfPage?: number;
 }

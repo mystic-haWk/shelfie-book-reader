@@ -18,6 +18,8 @@ import {
   HIGHLIGHT_COLORS,
   resolveReaderTheme,
 } from '../lib/themes';
+import { FolateRenderer } from './FolateRenderer';
+import type { FoliateViewApi } from './FolateRenderer';
 
 export interface BookRendererProps {
   book: Book;
@@ -30,7 +32,48 @@ export interface BookRendererProps {
   onCenterTap?: () => void;
   onHighlightTap?: (highlight: Highlight) => void;
   onNavigateRef?: (api: { nextPage: () => void; prevPage: () => void }) => void;
+  /** Engine-internal: exposed so ReaderScreen can hook TOC/search/bookmarks. */
+  onEngineReady?: (api: FoliateViewApi & { toc: unknown[]; isFixedLayout: boolean }) => void;
+  onEngineError?: (message: string) => void;
 }
+
+/**
+ * Core reader surface abstraction.
+ *
+ * Real books (`book.source === 'file'`) render through the real engine —
+ * foliate-js for EPUB/MOBI/AZW3/FB2/CBZ (see FolateRenderer) and pdf.js
+ * for PDF (Stage 6). Sample books keep the built-in text pagination
+ * renderer below. The props contract is unchanged so Library,
+ * AppearanceSheet, ContentsSheet, Search, and TextSelectionMenu keep
+ * working without refactoring.
+ *
+ * UI code never imports foliate-js or pdf.js directly — all engine access
+ * is confined to `src/engine/*` and `src/components/FolateRenderer.tsx`.
+ */
+export const BookRenderer: React.FC<BookRendererProps> = (props) => {
+  const { book, onEngineReady, onEngineError } = props;
+  if (book.source === 'file' && book.format !== 'pdf') {
+    return (
+      <FolateRenderer
+        {...props}
+        onReady={onEngineReady}
+        onError={onEngineError}
+      />
+    );
+  }
+  if (book.source === 'file' && book.format === 'pdf') {
+    // PDF engine lands in Stage 6; until then route through the same
+    // FolateRenderer shell (it will be swapped for PdfRenderer).
+    return (
+      <FolateRenderer
+        {...props}
+        onReady={onEngineReady}
+        onError={onEngineError}
+      />
+    );
+  }
+  return <TextBookRenderer {...props} />;
+};
 
 interface TextSpanPart {
   text: string;
@@ -53,7 +96,6 @@ function buildTextParts(
       h.startOffset < segEnd
   );
 
-  // Build boundary points inside [0, segmentText.length]
   const points = new Set<number>([0, segmentText.length]);
 
   for (const h of relevantHighlights) {
@@ -102,17 +144,7 @@ function buildTextParts(
   return parts;
 }
 
-/**
- * Core reader surface abstraction.
- *
- * TODO(engine): Swap this component's internal rendering with:
- * - `foliate-js` (<foliate-view>) for EPUB, MOBI, AZW3, FB2, and CBZ
- * - `pdfjs-dist` canvas + textLayer for PDF documents
- * Preserve the exact props contract (`book`, `settings`, `onProgress`, `onSelect`)
- * so Library, AppearanceSheet, ContentsSheet, Search, and TextSelectionMenu
- * continue working seamlessly without refactoring.
- */
-export const BookRenderer: React.FC<BookRendererProps> = ({
+const TextBookRenderer: React.FC<BookRendererProps> = ({
   book,
   settings,
   onProgress,
@@ -143,7 +175,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
   const theme = useMemo(() => resolveReaderTheme(settings), [settings]);
   const fontStack = useMemo(() => getFontFamilyStack(settings.fontFamily), [settings.fontFamily]);
 
-  // Observe viewport size for responsive pagination
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -159,7 +190,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Paginate all chapters deterministically so total pages and progress slider are exact
   const allChapterPages: RenderedPage[][] = useMemo(() => {
     return book.chapters.map((ch) =>
       paginateChapter(ch, settings, viewportSize.width, viewportSize.height)
@@ -175,14 +205,12 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
   const safePageIndex = Math.min(pageIndex, Math.max(0, currentChapterPages.length - 1));
   const currentPage = currentChapterPages[safePageIndex];
 
-  // Clamp page index when font size or margins shrink page count
   useEffect(() => {
     if (pageIndex !== safePageIndex) {
       setPageIndex(safePageIndex);
     }
   }, [pageIndex, safePageIndex]);
 
-  // Emit progress cleanly whenever location changes in paginated mode
   useEffect(() => {
     if (settings.readingMode !== 'paginated') return;
     const chapter = book.chapters[chapterIndex];
@@ -224,7 +252,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     onProgress,
   ]);
 
-  // Handle jump targets from TOC, Bookmarks, Highlights, or In-Book Search
   useEffect(() => {
     if (!jumpTarget) return;
     const targetCh = Math.max(0, Math.min(jumpTarget.chapterIndex, book.chapters.length - 1));
@@ -256,7 +283,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     }
   }, [jumpTarget, allChapterPages, book.chapters.length, settings.readingMode]);
 
-  // Handle seeking via bottom progress slider
   useEffect(() => {
     if (!seekTarget || seekTarget.nonce === lastSeekNonceRef.current) return;
     lastSeekNonceRef.current = seekTarget.nonce;
@@ -315,7 +341,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     onNavigateRef?.({ nextPage: goToNextPage, prevPage: goToPrevPage });
   }, [onNavigateRef, goToNextPage, goToPrevPage]);
 
-  // Handle text selection extraction on mouseup / touchend
   const inspectTextSelection = useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) return false;
@@ -339,7 +364,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     const cIdx = Number(paragraphEl.dataset.chapterIndex ?? chapterIndex);
     const baseOffset = Number(paragraphEl.dataset.baseOffset ?? 0);
 
-    // Compute exact character offset inside the rendered paragraph element
     const preRange = document.createRange();
     preRange.selectNodeContents(paragraphEl);
     preRange.setEnd(range.startContainer, range.startOffset);
@@ -368,7 +392,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     return true;
   }, [book.chapters, chapterIndex, onSelect]);
 
-  // Listen to selectionchange gently for mobile long-press handle adjustments
   useEffect(() => {
     let timer: number | undefined;
     const handleSelectionChange = () => {
@@ -395,7 +418,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Give browser a tick to finalize selection if user tapped/dragged text
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) {
       inspectTextSelection();
@@ -411,16 +433,13 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     const dy = e.clientY - start.y;
     const dt = Date.now() - start.time;
 
-    // Ignore long drags / vertical scrolls
     if (settings.readingMode === 'paginated' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
       if (dx < 0) goToNextPage();
       else goToPrevPage();
       return;
     }
 
-    // Only treat short, still touches as taps
     if (dt < 360 && Math.hypot(dx, dy) < 12) {
-      // If user clicked directly on an existing highlight, let highlight handler take priority
       const target = e.target as HTMLElement;
       if (target.closest('[data-highlight-id]')) {
         return;
@@ -443,7 +462,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
         else if (relX > 0.74) goToPrevPage();
         else onCenterTap?.();
       } else {
-        // Standard: left 26% prev, center 48% bars, right 26% next
         if (relX < 0.26) goToPrevPage();
         else if (relX > 0.74) goToNextPage();
         else onCenterTap?.();
@@ -451,7 +469,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     }
   };
 
-  // Continuous scroll progress listener
   const handleScrollModeScroll = () => {
     const el = scrollContainerRef.current;
     if (!el || settings.readingMode !== 'scroll') return;
@@ -459,7 +476,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
     const progress = Math.min(100, Math.max(0, (el.scrollTop / maxScroll) * 100));
 
-    // Determine visible chapter
     const headings = Array.from(el.querySelectorAll<HTMLElement>('[data-chapter-heading]'));
     let activeCh = 0;
     const containerTop = el.getBoundingClientRect().top;
@@ -570,7 +586,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
           key={`${chapterIndex}-${safePageIndex}-${turnKey}`}
           className={`w-full h-full flex flex-col justify-between pt-safe pb-safe ${pageAnimClass}`}
         >
-          {/* Quiet running header */}
           <div
             className="pt-4 pb-2 flex items-center justify-between text-[11px] tracking-tight truncate shrink-0"
             style={{
@@ -582,7 +597,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
             <span className="truncate">{chapter?.title ?? book.title}</span>
           </div>
 
-          {/* Page Content */}
           <div
             className="flex-1 overflow-hidden max-w-[680px] w-full mx-auto"
             style={{
@@ -623,7 +637,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
             </div>
           </div>
 
-          {/* Quiet running footer */}
           <div
             className="pb-4 pt-2 flex items-center justify-between text-[11px] tabular-nums shrink-0"
             style={{

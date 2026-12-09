@@ -15,6 +15,7 @@ export interface FoliateViewElement extends HTMLElement {
   book: any;
   renderer: any;
   lastLocation: any;
+  isFixedLayout: boolean;
   open(book: Blob | object): Promise<void>;
   goTo(target: string | number | object): Promise<any>;
   goToFraction(fraction: number): Promise<void>;

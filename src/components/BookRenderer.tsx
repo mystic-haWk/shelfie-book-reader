@@ -18,8 +18,7 @@ import {
   HIGHLIGHT_COLORS,
   resolveReaderTheme,
 } from '../lib/themes';
-import { FolateRenderer } from './FolateRenderer';
-import type { FoliateViewApi } from './FolateRenderer';
+import { FolateRenderer, type FolateViewApi } from './FolateRenderer';
 
 const PdfRenderer = React.lazy(() =>
   import('./PdfRenderer').then((m) => ({ default: m.PdfRenderer }))
@@ -37,7 +36,7 @@ export interface BookRendererProps {
   onHighlightTap?: (highlight: Highlight) => void;
   onNavigateRef?: (api: { nextPage: () => void; prevPage: () => void }) => void;
   /** Engine-internal: exposed so ReaderScreen can hook TOC/search/bookmarks. */
-  onEngineReady?: (api: FoliateViewApi & { toc: unknown[]; isFixedLayout: boolean }) => void;
+  onEngineReady?: (api: FolateViewApi & { toc: unknown[]; isFixedLayout: boolean }) => void;
   onEngineError?: (message: string) => void;
 }
 

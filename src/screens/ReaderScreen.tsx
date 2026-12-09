@@ -172,7 +172,7 @@ export const ReaderScreen: React.FC<ReaderScreenProps> = ({ book }) => {
       chapterIndex: progressInfo.chapterIndex,
       pageInChapter: progressInfo.pageInChapter,
       label: progressInfo.chapterTitle || ch?.title || book.title,
-      excerpt: ch?.content[0]?.slice(0, 90) + '…' ?? progressInfo.chapterTitle,
+      excerpt: ch?.content?.[0] ? ch.content[0].slice(0, 90) + '…' : progressInfo.chapterTitle,
       cfi: isReal ? progressInfo.cfi : undefined,
     });
   };

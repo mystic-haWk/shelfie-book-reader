@@ -215,7 +215,7 @@ export class PdfEngine implements ReaderEngine {
       entry.canvas.style.height = `${viewport.height}px`;
       const ctx = entry.canvas.getContext('2d');
       if (ctx) {
-        await page.render({ canvasContext: ctx, viewport: canvasViewport }).promise;
+        await page.render({ canvas: entry.canvas, canvasContext: ctx, viewport: canvasViewport } as any).promise;
       }
 
       // Text layer (selection)
@@ -580,7 +580,7 @@ export class PdfEngine implements ReaderEngine {
     window.clearTimeout(this.resizeTimer);
     (this as any)._ro?.disconnect?.();
     this.observer?.disconnect();
-    this.doc?.destroy();
+    (this.doc as any)?.destroy?.();
     this.container.innerHTML = '';
     this.pages.clear();
   }
@@ -646,7 +646,7 @@ export async function extractPdfMetadata(file: Blob): Promise<{
       canvas.height = Math.floor(viewport.height);
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        await page.render({ canvas, canvasContext: ctx, viewport } as any).promise;
         coverBlob = await new Promise<Blob | null>((res) =>
           canvas.toBlob((b) => res(b), 'image/jpeg', 0.8)
         );
@@ -661,7 +661,7 @@ export async function extractPdfMetadata(file: Blob): Promise<{
       coverBlob,
     };
   } finally {
-    await doc.destroy();
+    await (doc as any).destroy?.();
     await task.destroy?.().catch(() => {});
   }
 }

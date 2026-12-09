@@ -366,7 +366,7 @@ export const FolateRenderer: React.FC<FolateRendererProps> = ({
           callbacksRef.current.onCenterTap?.();
           return;
         }
-        const width = doc.documentElement.clientWidth || window.innerWidth;
+        const width = doc.defaultView?.innerWidth || window.innerWidth;
         const relX = e.clientX / width;
         const layout = settingsRef.current.tapZoneLayout;
         if (layout === 'edges-only') {

@@ -13,6 +13,10 @@ export const BookCover: React.FC<BookCoverProps> = ({
   className = '',
 }) => {
   const [c1, c2] = book.coverGradient;
+  const badgeClass =
+    size === 'sm'
+      ? 'top-1 right-1 px-1 py-0.5 text-[8.5px]'
+      : 'top-2 right-2 px-1.5 py-0.5 text-[10px]';
 
   if (book.coverImage) {
     return (
@@ -26,7 +30,7 @@ export const BookCover: React.FC<BookCoverProps> = ({
           className="w-full h-full object-cover"
         />
         <span
-          className="absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-black/55 text-white backdrop-blur-xs"
+          className={`absolute font-semibold uppercase tracking-wide rounded bg-black/55 text-white backdrop-blur-xs ${badgeClass}`}
         >
           {book.format}
         </span>
@@ -34,19 +38,9 @@ export const BookCover: React.FC<BookCoverProps> = ({
     );
   }
 
-  const titleClass =
-    size === 'sm'
-      ? 'text-[11px] leading-tight'
-      : size === 'lg'
-        ? 'text-base leading-snug'
-        : 'text-[13px] leading-snug';
-
-  const authorClass =
-    size === 'sm' ? 'text-[9px]' : size === 'lg' ? 'text-xs' : 'text-[10.5px]';
-
   return (
     <div
-      className={`relative overflow-hidden rounded-lg aspect-[2/3] select-none flex flex-col justify-between p-3 text-white shadow-[0_6px_18px_rgba(0,0,0,0.14)] ${className}`}
+      className={`relative overflow-hidden rounded-lg aspect-[2/3] select-none shadow-[0_6px_18px_rgba(0,0,0,0.14)] ${className}`}
       style={{
         background: `linear-gradient(150deg, ${c1} 0%, ${c2} 100%)`,
       }}
@@ -61,26 +55,11 @@ export const BookCover: React.FC<BookCoverProps> = ({
         className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/15 rounded-lg"
       />
 
-      <div className="relative z-10 flex items-start justify-between gap-1.5 pl-1">
-        <span className="text-[9.5px] font-medium uppercase tracking-wider text-white/75">
-          {book.format}
-        </span>
-        {book.finished && (
-          <span className="text-[9.5px] font-medium text-white/90">Done</span>
-        )}
-      </div>
-
-      <div className="relative z-10 pl-1 space-y-1.5">
-        <div
-          className={`font-semibold tracking-tight text-white line-clamp-3 ${titleClass}`}
-          style={{ fontFamily: "'Literata', Georgia, serif" }}
-        >
-          {book.title}
-        </div>
-        <div className={`text-white/75 truncate ${authorClass}`}>
-          {book.author}
-        </div>
-      </div>
+      <span
+        className={`absolute z-10 font-semibold uppercase tracking-wide rounded bg-black/30 text-white/95 backdrop-blur-xs ${badgeClass}`}
+      >
+        {book.format}
+      </span>
     </div>
   );
 };
